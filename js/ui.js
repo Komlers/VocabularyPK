@@ -213,6 +213,12 @@ function show(id){
              粗体 / 斜体 / 粗斜体 / 删除线
    安全：正文先整体 HTML 转义再拼标签，源码里的尖括号不会变成真标签；代码只转义不解析。
    兼容：段落内的单个换行按 <br> 处理（CommonMark 默认是空格），沿用旧文档的排版习惯。 */
+/* 代码块右上角的复制图标：内联 SVG，不依赖外部文件，离线也能显示 */
+const MD_COPY_ICON = '<svg class="mdCopyIcon" viewBox="0 0 24 24" width="17" height="17"'
+  + ' aria-hidden="true" focusable="false">'
+  + '<rect x="9" y="9" width="12" height="12" rx="2.5"></rect>'
+  + '<path d="M5 15V5.5A2.5 2.5 0 0 1 7.5 3H17"></path></svg>';
+
 function mdToHtml(md){
   const escHtml = s => String(s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -230,6 +236,10 @@ function mdToHtml(md){
     return t.charAt(0) === "\\" ? "#" : t;
   };
   const NEWTAB = ' target="_blank" rel="noopener noreferrer"';
+  /* 指向 .json / .md 等文件的链接加 download：浏览器直接存盘，而不是打开预览。
+     跨域时浏览器会忽略 download、退回「新标签打开」，正文里已写明可另存为。 */
+  const fileAttr = u => /\.(json|md|txt|csv|zip)(?:$|[?#])/i.test(String(u))
+    ? ' download class="mdFile"' : "";
   /* 属性值转义：正文已整体转义过 & < >，但双引号没有，
      alt 文字或地址里出现 " 会把属性截断（例如 ![他说"你好"](a.png)） */
   const attr = s => String(s).replace(/"/g, "&quot;");
@@ -248,15 +258,15 @@ function mdToHtml(md){
     /* 链接：[文字](地址 "标题")；地址进占位符，里面的 * _ 不会被当成强调 */
     s = s.replace(/\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+["']([^"']*)["'])?\s*\)/g,
       (m, txt, url, title) => '<a href="' + keep(attr(safeUrl(url))) + '"'
-        + (title ? ' title="' + attr(title) + '"' : "") + NEWTAB + ">" + txt + "</a>");
+        + (title ? ' title="' + attr(title) + '"' : "") + fileAttr(url) + NEWTAB + ">" + txt + "</a>");
     /* 自动链接：<https://…> 与裸链接（末尾标点留在链接外） */
     s = s.replace(/&lt;((?:https?:\/\/|mailto:)[^\s&]+)&gt;/g,
-      (m, url) => '<a href="' + keep(attr(url)) + '"' + NEWTAB + ">" + url + "</a>");
+      (m, url) => '<a href="' + keep(attr(url)) + '"' + fileAttr(url) + NEWTAB + ">" + url + "</a>");
     s = s.replace(/(^|[\s(（])(https?:\/\/[^\s<>"'）】]+)/g, (m, pre, url) => {
       const tail = (url.match(/[.,;:!?。，；：！？、]+$/) || [""])[0];
       const href = tail ? url.slice(0, url.length - tail.length) : url;
       if(!href) return m;
-      return pre + '<a href="' + keep(attr(href)) + '"' + NEWTAB + ">" + href + "</a>" + tail;
+      return pre + '<a href="' + keep(attr(href)) + '"' + fileAttr(href) + NEWTAB + ">" + href + "</a>" + tail;
     });
     /* 删除线 */
     s = s.replace(/~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g, "<del>$1</del>");
@@ -377,7 +387,9 @@ function mdToHtml(md){
         i++;
         while(i < lines.length && !closeRe.test(lines[i])){ buf.push(lines[i]); i++; }
         if(i < lines.length) i++;
-        html += "<pre><code>" + escHtml(buf.join("\n")) + "</code></pre>";
+        html += '<div class="mdCode"><button type="button" class="mdCopy" '
+          + 'aria-label="复制代码" title="复制代码">' + MD_COPY_ICON + "</button>"
+          + "<pre><code>" + escHtml(buf.join("\n")) + "</code></pre></div>";
         continue;
       }
 
@@ -460,6 +472,58 @@ function mdToHtml(md){
   /* 最后统一还原占位符（链接地址、行内代码、转义字符） */
   return out.replace(/\x7f(\d+)\x7f/g, (m, n) => stash[n] === undefined ? "" : stash[n]);
 }
+
+/* ================== 代码块复制按钮 ==================
+   文档弹窗（更新说明 / 使用说明 / 添加帮助 / 词库制作帮助）里的代码块右上角
+   有一枚复制按钮，点一下把整段代码复制到剪贴板。
+   mdToHtml() 只负责生成按钮，这里用事件委托统一处理点击——文档是异步塞进
+   各个弹窗的，逐个绑监听会漏。 */
+const MD_CHECK_ICON = '<svg class="mdCopyIcon" viewBox="0 0 24 24" width="17" height="17"'
+  + ' aria-hidden="true" focusable="false"><path d="M4 12.5 9.5 18 20 6.5"></path></svg>';
+
+function mdCopyText(text){
+  /* 优先用剪贴板 API；非安全上下文（http 打开）或浏览器拒绝时退回旧方法 */
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).then(()=>true).catch(()=>mdCopyFallback(text));
+  }
+  return Promise.resolve(mdCopyFallback(text));
+}
+function mdCopyFallback(text){
+  try{
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){ return false; }
+}
+document.addEventListener("click", e=>{
+  const btn = e.target && e.target.closest ? e.target.closest(".mdCopy") : null;
+  if(!btn) return;
+  e.preventDefault();
+  const box = btn.closest(".mdCode");
+  const code = box ? box.querySelector("pre > code") : null;
+  if(!code) return;
+  mdCopyText(code.textContent).then(ok=>{
+    if(btn.dataset.timer) clearTimeout(parseInt(btn.dataset.timer, 10));
+    btn.classList.toggle("done", ok);
+    btn.innerHTML = ok ? MD_CHECK_ICON : MD_COPY_ICON;
+    btn.setAttribute("aria-label", ok ? "已复制" : "复制失败");
+    btn.title = ok ? "已复制" : "复制失败，请手动选中";
+    const t = setTimeout(()=>{
+      btn.classList.remove("done");
+      btn.innerHTML = MD_COPY_ICON;
+      btn.setAttribute("aria-label", "复制代码");
+      btn.title = "复制代码";
+      delete btn.dataset.timer;
+    }, 1600);
+    btn.dataset.timer = String(t);
+  });
+});
 
 /* ================== Markdown 文档弹窗 ==================
    更新说明 / 使用说明 / 添加帮助 / 词库制作帮助的正文都是从 res/*.md 现取的。

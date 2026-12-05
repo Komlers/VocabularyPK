@@ -98,21 +98,38 @@ $("classChips").addEventListener("click", async e=>{
 });
 
 /* ================== 导入 TXT 名单 ==================
-   入口只有一个：名单编辑器里的「📥 导入」。导入前先把班级名记在 pendingClass，
-   文件选好后由下面的 change 处理（仍是编辑器上下文，只刷新编辑器与班级 chips）。 */
-$("rosterFile").addEventListener("change", e=>{
+   流程：先选 TXT 文件，读完再定班级名（默认用文件名，也可用下拉框里选中的班级），
+   最后才建班级 / 覆盖导入。文件名的扩展名会去掉，只留班级名。 */
+function rosterBaseName(fileName){
+  return String(fileName || "").replace(/\.[^.]+$/, "").trim();
+}
+$("rosterFile").addEventListener("change", async e=>{
   const file = e.target.files && e.target.files[0];
   if(!file) return;
-  const cls = pendingClass; pendingClass = "";
+  e.target.value = "";
   const reader = new FileReader();
   reader.onload = async ()=>{
     const {names, stat} = parseRosterText(reader.result);
-    e.target.value = "";
     if(!names.length){
       dlgAlert("文件里没有解析出有效名字。请确认 TXT 是一行一个名字，且名字只含中文 / 字母 / 数字。",
         { type: "error", title: "导入失败" });
       return;
     }
+    /* 班级名：默认用 TXT 文件名（去掉扩展名），可直接改；
+       文件名取不到时退回下拉框里选中的班级 */
+    const picked = pendingClass; pendingClass = "";
+    const def = (rosterBaseName(file.name) || picked).trim();
+    const answer = await dlgPrompt({
+      title: "导入班级名单",
+      message: "已读入 " + names.length + " 个名字，给这份名单起个班级名（默认取文件名，可直接改）：",
+      value: def,
+      placeholder: "例如：高一3班",
+      maxlength: 20,
+      validate: v => v.trim() ? "" : "班级名称不能为空。"
+    });
+    if(answer === null) return;
+    const cls = answer.trim();
+    if(!cls) return;
     const existing = rosters();
     if(existing[cls] && existing[cls].length){
       const overwrite = await dlgConfirm(
@@ -137,27 +154,9 @@ $("rosterFile").addEventListener("change", e=>{
   reader.readAsText(file, "UTF-8");
 });
 
-/* 名单编辑器内的「📥 导入TXT」：导入到下拉框里选中的班级；
-   一个班都还没有时，先问一个班级名，建好后直接导入（新用户的唯一入口） */
-$("edImportBtn").addEventListener("click", async ()=>{
-  let cls = $("edClassSelect").value;
-  if(!cls){
-    const name = await dlgPrompt({
-      title: "导入班级名单",
-      message: "还没有班级，先给这份名单起个班级名，导入时会自动建好。",
-      placeholder: "例如：高一3班",
-      validate: v => {
-        const c = v.trim();
-        if(!c) return "班级名称不能为空。";
-        if(rosters()[c] !== undefined) return "已存在同名班级「" + c + "」。";
-        return "";
-      }
-    });
-    if(name === null) return;
-    cls = name.trim();
-    if(!cls) return;
-  }
-  pendingClass = cls;
+/* 名单编辑器内的「📥 导入」：直接选 TXT 文件，读完再定班级名（默认取文件名）。 */
+$("edImportBtn").addEventListener("click", ()=>{
+  pendingClass = $("edClassSelect").value || "";
   $("rosterFile").click();
 });
 

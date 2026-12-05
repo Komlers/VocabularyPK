@@ -565,6 +565,20 @@
                      padding:14px 16px;margin:12px 0;overflow-x:auto;}
   .updateContent pre code{background:none;padding:0;border-radius:0;
                           font-size:16px;line-height:1.6;color:var(--ink2);white-space:pre;}
+  /* 代码块 + 右上角复制按钮 */
+  .updateContent .mdCode{position:relative;margin:12px 0;}
+  .updateContent .mdCode pre{margin:0;}
+  .updateContent .mdCopy{position:absolute;top:8px;right:8px;width:32px;height:32px;
+                          border-radius:9px;border:1px solid var(--line);
+                          background:rgba(255,255,255,.92);color:var(--muted2);
+                          display:flex;align-items:center;justify-content:center;
+                          cursor:pointer;opacity:.5;z-index:2;
+                          transition:opacity .15s,color .15s,border-color .15s,background .15s;}
+  .updateContent .mdCopy:hover{opacity:1;color:var(--blue-d);border-color:#c3d2ee;background:#fff;}
+  .updateContent .mdCopy:focus-visible{opacity:1;outline:2px solid var(--blue);outline-offset:2px;}
+  .updateContent .mdCopy.done{opacity:1;color:#2e9e5b;border-color:#bfe3cd;background:#f1fbf5;}
+  .updateContent .mdCopyIcon{fill:none;stroke:currentColor;stroke-width:1.8;
+                             stroke-linecap:round;stroke-linejoin:round;}
   .updateContent table{width:100%;border-collapse:collapse;margin:14px 0;
                        font-size:17px;overflow:hidden;border-radius:10px;}
   .updateContent th{background:#eef2f9;color:var(--ink2);font-weight:700;
