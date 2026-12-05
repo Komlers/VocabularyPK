@@ -1,27 +1,31 @@
 # 如何制作自定义词库
 
-自定义词库是一个 **UTF-8 编码的 JSON 文件**，导入后保存在本机浏览器。完整模板见项目 `template/template.json`，详细字段说明见 `template/template.md`。
+自定义词库是一个 **UTF-8 编码的 JSON 文件**，导入后保存在本机浏览器。
 
 ---
 
 ## 一、最省事：让 AI 帮你生成（推荐）
 
-不用手写 JSON，把素材和模板一起交给 AI（豆包、DeepSeek、ChatGPT 等）：
+不用手写 JSON，把素材和模板一起交给 AI 对话（豆包、DeepSeek、千问 等），或者使用 AI Agent（智能体）工具（WorkBuddy、豆包工作、Qoder 等，更建议用智能体）：
 
 1. **准备单词素材**（任选一种）：用手机拍照 / 扫描纸质单词表；从课件 PPT / Word / Excel 里复制单词和释义；或直接输入单元单词。
 2. **附上模板**：把本项目 [template.md](https://pk.danevan.top/template/template.md) 和 [template.json](https://pk.danevan.top/template/template.json) 的内容也一并发给 AI。
 3. **下达指令**：让 AI 按模板格式整理（可参考下面的示例指令），只输出 JSON。
 4. **保存导入**：把 AI 生成的结果保存为 `.json` 文件，核对后点「📥 导入本地词库（JSON）」。
 
-点击下载：[template.md](https://pk.danevan.top/template/template.md)、[template.json](https://pk.danevan.top/template/template.json)，如果没有下载而是打开了文件，就右键→另存为/保存。
+点击下载：[template.md](https://pk.danevan.top/template/template.md)、[template.json](https://pk.danevan.top/template/template.json)；
+
+> 如果没有下载而是打开了文件，就右键→另存为/保存。
 
 **示例指令：**
 
 （上传 `template.md` 和 `template.json` 以及 单词卷/PPT课件等）
 
+```txt
 请按这个模板的格式，把我提供的这些单词整理成词库，words 里放单词；如果有词组等就放到 chunks（词块）。输出为 JSON。
+```
 
-【提示：AI 生成后最好快速核对一遍中文释义和 JSON 语法（可让 AI 再自检一次）。】
+> 提示：AI 生成后最好快速核对一遍中文释义和 JSON 语法（可让 AI 再自检一次）。
 
 ---
 
