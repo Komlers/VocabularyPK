@@ -270,7 +270,7 @@ tag 规则（历史原因，不完全统一）：
 {
   "app": "vpk",
   "kind": "backup | class",
-  "version": "2.4",
+  "version": "2.5",
   "exportedAt": "2026-11-14T05:00:00.000Z",
   "cls": "",
   "partIds": ["rosters", "history", "wrongbook", "cfg", "ui", "custom"],
@@ -305,7 +305,7 @@ tag 规则（历史原因，不完全统一）：
 
 ### 版本号与发版清单
 
-脚本通过 `?v=23` 控制浏览器缓存，**只有发版时才一起改**：
+脚本通过 `?v=25` 控制浏览器缓存，**只有发版时才一起改**：
 
 1. `js/config.js` 的 `APP_VERSION`
 2. `index.html` 里 12 个 `<script src="...?v=N">`
