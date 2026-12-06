@@ -732,6 +732,10 @@
                    flex:none;display:flex;align-items:center;justify-content:center;
                    font-size:15px;color:#fff;}
   .libChip:hover{border-color:#c3d2ee;background:#fff;}
+  /* 键盘走到 chip / 👁 / × 上时给个明显焦点框 */
+  .libChip:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+  .libEye:focus-visible{outline:2px solid var(--blue);outline-offset:1px;}
+  .libDel:focus-visible{outline:2px solid var(--red);outline-offset:1px;}
   .libChip.on{border-color:var(--blue);background:var(--blue-bg);color:#2456bd;
               box-shadow:0 4px 14px rgba(74,127,224,.18);}
   .libChip.on::before{content:"✓";background:var(--blue);border-color:var(--blue);}

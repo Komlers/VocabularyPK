@@ -235,6 +235,17 @@ $("libModal").addEventListener("click", e=>{
   else tempUnits.push(tag);
   renderLibChips();
 });
+/* 键盘同款：chip 回车 / 空格切换选中，👁 打开预览，× 删除 */
+$("libModal").addEventListener("keydown", e=>{
+  if(e.key !== "Enter" && e.key !== " ") return;
+  const t = e.target;
+  const eye = t.closest && t.closest(".libEye");
+  if(eye){ e.preventDefault(); openLibView(eye.dataset.tag); return; }
+  const del = t.closest && t.closest(".libDel");
+  if(del){ e.preventDefault(); del.click(); return; }
+  const chip = t.closest && t.closest(".libChip");
+  if(chip){ e.preventDefault(); chip.click(); }
+});
 
 /* ================== 词库预览 / 导出 ================== */
 $("libViewClose").addEventListener("click", ()=>$("libViewModal").classList.add("hidden"));
