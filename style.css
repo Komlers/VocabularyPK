@@ -62,6 +62,11 @@
   .chip .clsDel{margin-left:6px;font-size:22px;font-weight:700;color:var(--muted2);
                 cursor:pointer;line-height:1;padding:0 4px;border-radius:6px;transition:.15s;}
   .chip .clsDel:hover{color:#fff;background:var(--red);}
+  /* 键盘焦点：班级 chip、删除叉、抽人框、选名按钮 */
+  .chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+  .chip .clsDel:focus-visible{outline:2px solid var(--red);outline-offset:1px;}
+  .drawBox:focus-visible{outline:3px solid var(--blue);outline-offset:3px;}
+  .pickName:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
 
   .nameRow{display:flex;gap:20px;}
   .nameRow input{flex:1;font-size:30px;padding:16px 20px;border-radius:14px;

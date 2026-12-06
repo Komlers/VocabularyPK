@@ -2,16 +2,26 @@
    没有名单（临时体验）时，点红蓝框直接展开手输区并聚焦对应输入框，
    而不是弹一句「名单人数不足」把路堵死。 */
 $("redBox").addEventListener("click", ()=>{
+  /* 抽人动画期间再点会让两个动画并行，还会白白消耗名单名额 */
+  if($("redBox").classList.contains("drawing")) return;
   if(!hasRoster()){ enterManualMode("m1"); return; }
   const name = takeName(blueName);
   if(!name){ $("drawInfo").textContent = "名单人数不足，无法抽取红方。请先在名单编辑器里补充学生。"; return; }
   animateDraw("redNameBox", name, ()=>{ redName = name; champFixed = false; renderHistory(); syncAnswerHint(); });
 });
 $("blueBox").addEventListener("click", ()=>{
+  if($("blueBox").classList.contains("drawing")) return;
   if(!hasRoster()){ enterManualMode("m2"); return; }
   const name = takeName(redName);
   if(!name){ $("drawInfo").textContent = "名单人数不足，无法抽取蓝方。请先在名单编辑器里补充学生。"; return; }
   animateDraw("blueNameBox", name, ()=>{ blueName = name; renderHistory(); syncAnswerHint(); });
+});
+/* 抽人框的键盘同款：回车 / 空格等于点一下 */
+["redBox", "blueBox"].forEach(id=>{
+  $(id).addEventListener("keydown", e=>{
+    if(e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault(); $(id).click();
+  });
 });
 $("manualBtn").addEventListener("click", ()=>{
   manualMode = !manualMode;
@@ -95,6 +105,15 @@ $("classChips").addEventListener("click", async e=>{
   redName = loadChamp(S.cls);
   champFixed = !!redName;
   resetDrawn(); refreshNameBoxes(); restoreCfg(); renderHistory();
+});
+/* 班级 chip 的键盘同款：回车 / 空格切班，× 上回车删除 */
+$("classChips").addEventListener("keydown", e=>{
+  if(e.key !== "Enter" && e.key !== " ") return;
+  const t = e.target;
+  const del = t.closest && t.closest(".clsDel");
+  if(del){ e.preventDefault(); del.click(); return; }
+  const chip = t.closest && t.closest(".chip");
+  if(chip){ e.preventDefault(); chip.click(); }
 });
 
 /* ================== 导入 TXT 名单 ==================
