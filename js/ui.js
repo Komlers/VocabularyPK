@@ -1053,6 +1053,10 @@ function createLibChip(tag, file, displayText){
   const chip = document.createElement("div");
   chip.className = "libChip" + (tempUnits.includes(tag) ? " on" : "");
   chip.dataset.tag = tag;
+  /* 键盘也能选：chip 本身可聚焦，回车 / 空格切换选中（同主页的「临时赛」开关） */
+  chip.tabIndex = 0;
+  chip.setAttribute("role", "button");
+  chip.setAttribute("aria-pressed", tempUnits.includes(tag) ? "true" : "false");
   /* 名字与操作分成两个子元素：名字可以换行，右侧的预览 / 删除始终贴边 */
   const name = document.createElement("span");
   name.className = "libName";
@@ -1066,6 +1070,9 @@ function createLibChip(tag, file, displayText){
   eye.dataset.tag = tag;
   eye.textContent = "👁";
   eye.title = "预览词库内容";
+  eye.tabIndex = 0;
+  eye.setAttribute("role", "button");
+  eye.setAttribute("aria-label", "预览词库：" + (displayText || file));
   acts.appendChild(eye);
 
   if(file === "custom"){
@@ -1074,6 +1081,9 @@ function createLibChip(tag, file, displayText){
     del.className = "libDel";
     del.textContent = "×";
     del.title = "删除此自定义词库";
+    del.tabIndex = 0;
+    del.setAttribute("role", "button");
+    del.setAttribute("aria-label", "删除词库：" + (displayText || file));
     del.addEventListener("click", async e=>{
       e.stopPropagation();
       const ok = await dlgConfirm(
