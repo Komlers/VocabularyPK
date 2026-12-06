@@ -605,6 +605,10 @@ function renderChips(){
     const chip = document.createElement("div");
     chip.className = "chip" + (cls === S.cls ? " on" : "");
     chip.dataset.cls = cls;
+    /* 键盘也能选班：chip 可聚焦，回车 / 空格切换（与词库 chip 同一套做法） */
+    chip.tabIndex = 0;
+    chip.setAttribute("role", "button");
+    chip.setAttribute("aria-pressed", cls === S.cls ? "true" : "false");
     const cnt = document.createElement("span");
     cnt.className = "cnt";
     cnt.textContent = (rs[cls]||[]).length + " 人";
@@ -612,6 +616,9 @@ function renderChips(){
     del.className = "clsDel";
     del.textContent = "×";
     del.title = "删除该班名单";
+    del.tabIndex = 0;
+    del.setAttribute("role", "button");
+    del.setAttribute("aria-label", "删除班级名单：" + cls);
     chip.appendChild(document.createTextNode(cls));
     chip.appendChild(cnt);
     chip.appendChild(del);
@@ -1040,11 +1047,19 @@ function renderPickGrid(){
     const el = document.createElement("div");
     el.className = "pickName" + (n === cur ? " cur" : "");
     el.textContent = dispName(n);
-    el.addEventListener("click", ()=>{
+    /* 选名列表同样支持键盘：聚焦后回车 / 空格即选中 */
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    const choose = ()=>{
       if(pickSide === "red"){ redName = n; champFixed = false; }
       else { blueName = n; }
       refreshNameBoxes(); renderHistory();
       $("pickModal").classList.add("hidden");
+    };
+    el.addEventListener("click", choose);
+    el.addEventListener("keydown", e=>{
+      if(e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault(); choose();
     });
     grid.appendChild(el);
   });
