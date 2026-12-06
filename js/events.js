@@ -675,10 +675,14 @@ if(!fsSupported()){ $("fsBtn").style.display = "none"; }
    红蓝框提示「点此输入」，用户不必先导入名单也能试打一局（该局不记录战绩）。 */
 if(!S.cls) enterManualMode();
 
-/* ================== 禁止右键菜单 ==================
+/* ================== 比赛中禁止右键菜单 ==================
    触屏大屏上学生长按容易触发 Windows 右键，弹出浏览器菜单影响答题。
-   全局拦截 contextmenu，包括鼠标右键和触屏长按。 */
-document.addEventListener("contextmenu", e => e.preventDefault());
+   只在比赛界面（#battle 可见）时拦截，主页 / 弹窗 / 结算页保持正常：
+   文档里让用户「右键→另存为」下载模板，全局拦截会让那句提示失效。 */
+document.addEventListener("contextmenu", e=>{
+  const b = $("battle");
+  if(b && !b.classList.contains("hidden")) e.preventDefault();
+});
 
 /* ================== 对局中的离开保护 ==================
    比赛进行中（含错词加时赛）刷新、关闭标签页、返回上一页时，浏览器会弹

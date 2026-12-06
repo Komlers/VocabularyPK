@@ -295,13 +295,14 @@ function libBookOf(tag){
   /* 自定义词库的 file 统一是 "custom"，没有「册」的概念，返回空串 */
   return (f && f.file !== "custom") ? f.file.slice(0, 2) : "";
 }
-function wordDistractTiers(){
+function* wordDistractTiers(){
   const scope = libFiltered();
+  yield scope;
+  /* 后面两层按需才算：绝大多数单元第一层就够 3 个干扰项，
+     不必每题都扫一遍全部词库（2600+ 条的 filter + 逐条查册号） */
   const books = new Set(scope.map(w => libBookOf(w[2])).filter(Boolean));
-  const sameBook = books.size
-    ? LIB.filter(w => !S.units.includes(w[2]) && books.has(libBookOf(w[2])))
-    : [];
-  return [scope, sameBook, LIB];
+  if(books.size) yield LIB.filter(w => !S.units.includes(w[2]) && books.has(libBookOf(w[2])));
+  yield LIB;
 }
 function wordDistract(spec, dir){
   const en = spec.w[0], cn = spec.w[1];

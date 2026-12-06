@@ -3,6 +3,7 @@
    只加一次性类并在动画结束后移除，不阻塞答题与倒计时。 */
 let entranceTimer = null;
 let qAnimTimer = null;
+let scoreEndTimer = null;   /* 限分模式「判定胜负 → 进结算」之间那 0.9 秒的延时，开局 / 终止时要能清掉 */
 function playBattleEntrance(){
   const bt = $("battle");
   if(!bt) return;
@@ -58,6 +59,7 @@ function startBattle(revival){
   /* 上一局可能留下的延时 / 暂停状态一并清掉 */
   if(S.nextTimer){ clearTimeout(S.nextTimer); }
   S.nextTimer = null; S.nextDeadline = 0; S.qDeadline = 0;
+  if(scoreEndTimer){ clearTimeout(scoreEndTimer); scoreEndTimer = null; }
   $("n1").textContent = dispName(S.p1); $("n2").textContent = dispName(S.p2);
   $("s1").textContent = initScore; $("s2").textContent = initScore;
   $("st1").textContent = ""; $("st2").textContent = "";
@@ -331,7 +333,7 @@ function score(k, ok){
       const lost = before - after;
       if(lost > 0) fx("-" + lost, "#79808f", S.solo ? 50 : (k===1 ? 18 : 82));
     }
-    S.wrongSet.add(S.curQ.en + "|" + S.curQ.cn + "|" + S.curQ.kind + "|" + (S.curQ.tag || ""));
+    if(S.curQ) S.wrongSet.add(S.curQ.en + "|" + S.curQ.cn + "|" + S.curQ.kind + "|" + (S.curQ.tag || ""));
     beep(220, .18);
   }
   syncStats();
@@ -354,7 +356,11 @@ function checkScoreEnd(){
     S.locked[k-1] = true;
     $("side"+k).classList.add("locked");
   });
-  setTimeout(()=>{ if(S.pendingNext) endBattle(); }, 900);
+  if(scoreEndTimer){ clearTimeout(scoreEndTimer); }
+  scoreEndTimer = setTimeout(()=>{
+    scoreEndTimer = null;
+    if(S.pendingNext) endBattle();
+  }, 900);
 }
 /* 顶栏实时统计（每判定一题刷新一次）：
    双人 —— 各自「已答题数（= 正 + 错）」与正答 / 错答；
@@ -426,6 +432,7 @@ function endBattle(){
   S.ended = true;
   clearInterval(S.timer);
   clearQuestionTimer();
+  if(scoreEndTimer){ clearTimeout(scoreEndTimer); scoreEndTimer = null; }
   const [a,b] = S.scores;
   /* 临时赛（noRecord）不记录战绩、不收录错词、不更新擂主；
      临时体验（无班级，手输名字试玩）同样不落库，只在本次会话里保留比分与错词 */
@@ -570,6 +577,7 @@ function abortBattle(){
   S.timer = null;
   clearQuestionTimer();
   if(S.nextTimer){ clearTimeout(S.nextTimer); S.nextTimer = null; S.nextDeadline = 0; }
+  if(scoreEndTimer){ clearTimeout(scoreEndTimer); scoreEndTimer = null; }
   const bt = $("battle");
   if(bt) bt.classList.remove("starting");
   S.wrongSet = new Set();    /* 本局错词作废，避免日后被别的流程带进账 */

@@ -133,20 +133,20 @@
     /* 迁移名单 */
     rs[to] = rs[oldName];
     delete rs[oldName];
-    /* 迁移战绩、擂主、配置（读取旧键，写入新键） */
+    /* 迁移战绩、擂主、配置、错词本：先把旧键的值写到新键，全部成功后再删旧键。
+       反过来写（先删后写）一旦本地空间写满，旧数据就被删掉了，新键也没写上。 */
     try {
-      const oldHis = localStorage.getItem(hisKey(oldName));
-      const oldChamp = localStorage.getItem(champKey(oldName));
-      const oldCfg = localStorage.getItem("vpk_cfg_" + oldName);
-      const oldWB = localStorage.getItem(wrongbookKey(oldName));
-      localStorage.removeItem(hisKey(oldName));
-      localStorage.removeItem(champKey(oldName));
-      localStorage.removeItem("vpk_cfg_" + oldName);
-      localStorage.removeItem(wrongbookKey(oldName));
-      if (oldHis !== null) localStorage.setItem(hisKey(to), oldHis);
-      if (oldChamp !== null) localStorage.setItem(champKey(to), oldChamp);
-      if (oldCfg !== null) localStorage.setItem("vpk_cfg_" + to, oldCfg);
-      if (oldWB !== null) localStorage.setItem(wrongbookKey(to), oldWB);
+      const moves = [
+        [hisKey(oldName), hisKey(to)],
+        [champKey(oldName), champKey(to)],
+        ["vpk_cfg_" + oldName, "vpk_cfg_" + to],
+        [wrongbookKey(oldName), wrongbookKey(to)]
+      ];
+      moves.forEach(([from, dest]) => {
+        const v = localStorage.getItem(from);
+        if (v !== null) localStorage.setItem(dest, v);
+      });
+      moves.forEach(([from]) => { try { localStorage.removeItem(from); } catch (e) {} });
     } catch (e) {}
     if (S.cls === oldName) { S.cls = to; saveUI({cls:to}); }
     saveRosters(rs);

@@ -63,6 +63,23 @@ self.addEventListener("activate", e => {
   })());
 });
 
+/* 缓存一份最新响应；带 ?v= 的脚本 / 样式先用「同路径旧版本」清场。
+   不清的话每发一次版就多躺一套旧脚本，离线时 ignoreSearch 还可能命中旧的那份，
+   出现新 HTML 配旧 JS 的混搭。缓存本身很小，逐条比较代价可以忽略。 */
+async function putLatest(cache, req, res){
+  const url = new URL(req.url);
+  if(/[?&]v=\d+/.test(url.search)){
+    const keys = await cache.keys();
+    for(const k of keys){
+      const ku = new URL(k.url);
+      if(ku.origin === url.origin && ku.pathname === url.pathname && ku.search !== url.search){
+        await cache.delete(k);
+      }
+    }
+  }
+  await cache.put(req, res);
+}
+
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
   try {
@@ -70,7 +87,7 @@ async function networkFirst(req) {
        保证改了 index.html 里的 ?v= 后用户能立刻拿到新版本 */
     const res = await fetch(req, req.mode === "navigate" ? { cache: "no-cache" } : undefined);
     /* 只缓存正常响应，避免把 404 / 登录页等错误结果固化下来 */
-    if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+    if (res && res.ok) putLatest(cache, req, res.clone()).catch(() => {});
     return res;
   } catch (err) {
     const hit = await cache.match(req, { ignoreSearch: true });
